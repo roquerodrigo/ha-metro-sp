@@ -18,13 +18,13 @@ async def _start_flow(hass):
     )
 
 
-async def test_step_user_shows_form(hass, enable_custom_integrations):
+async def test_step_user_shows_form(hass):
     result = await _start_flow(hass)
     assert result["type"] == FlowResultType.FORM
     assert result["step_id"] == "user"
 
 
-async def test_step_user_success_creates_entry(hass, enable_custom_integrations):
+async def test_step_user_success_creates_entry(hass):
     with patch("custom_components.metro_sp.config_flow.MetroSPApiClient") as mock:
         mock.return_value.async_get_lines = AsyncMock(return_value=[])
         result = await _start_flow(hass)
@@ -36,7 +36,7 @@ async def test_step_user_success_creates_entry(hass, enable_custom_integrations)
     assert result["data"] == {}
 
 
-async def test_step_user_success_sets_unique_id(hass, enable_custom_integrations):
+async def test_step_user_success_sets_unique_id(hass):
     with patch("custom_components.metro_sp.config_flow.MetroSPApiClient") as mock:
         mock.return_value.async_get_lines = AsyncMock(return_value=[])
         await _start_flow(hass)
@@ -47,7 +47,7 @@ async def test_step_user_success_sets_unique_id(hass, enable_custom_integrations
     assert entry.unique_id == DOMAIN
 
 
-async def test_step_user_duplicate_aborts(hass, enable_custom_integrations):
+async def test_step_user_duplicate_aborts(hass):
     with patch("custom_components.metro_sp.config_flow.MetroSPApiClient") as mock:
         mock.return_value.async_get_lines = AsyncMock(return_value=[])
         flow1 = await _start_flow(hass)
@@ -60,9 +60,7 @@ async def test_step_user_duplicate_aborts(hass, enable_custom_integrations):
     assert result["reason"] == "already_configured"
 
 
-async def test_step_user_communication_error_shows_connection_error(
-    hass, enable_custom_integrations
-):
+async def test_step_user_communication_error_shows_connection_error(hass):
     with patch("custom_components.metro_sp.config_flow.MetroSPApiClient") as mock:
         mock.return_value.async_get_lines = AsyncMock(
             side_effect=MetroSPApiClientCommunicationError("down")
@@ -75,9 +73,7 @@ async def test_step_user_communication_error_shows_connection_error(
     assert result["errors"]["base"] == "connection"
 
 
-async def test_step_user_generic_error_shows_unknown_error(
-    hass, enable_custom_integrations
-):
+async def test_step_user_generic_error_shows_unknown_error(hass):
     with patch("custom_components.metro_sp.config_flow.MetroSPApiClient") as mock:
         mock.return_value.async_get_lines = AsyncMock(
             side_effect=MetroSPApiClientError("oops")
@@ -90,7 +86,7 @@ async def test_step_user_generic_error_shows_unknown_error(
     assert result["errors"]["base"] == "unknown"
 
 
-async def test_flow_version(hass, enable_custom_integrations):
+async def test_flow_version(hass):
     result = await _start_flow(hass)
     assert result["type"] == FlowResultType.FORM
     flow = hass.config_entries.flow.async_get(result["flow_id"])

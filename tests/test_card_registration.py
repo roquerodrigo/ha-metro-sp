@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from homeassistant.components.lovelace import LOVELACE_DATA
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.metro_sp.const import DOMAIN
 
@@ -30,9 +30,7 @@ async def test_setup_creates_dashboard_resource(hass, setup_integration):
     assert card_resource_urls(hass) == [f"{CARD_URL}?v={version}"]
 
 
-async def test_setup_updates_stale_resource_version(
-    hass, mock_api_client, enable_custom_integrations
-):
+async def test_setup_updates_stale_resource_version(hass, mock_api_client):
     assert await async_setup_component(hass, "lovelace", {})
     resources = await storage_resources(hass)
     await resources.async_create_item(
@@ -48,9 +46,7 @@ async def test_setup_updates_stale_resource_version(
     assert card_resource_urls(hass) == [f"{CARD_URL}?v={version}"]
 
 
-async def test_setup_keeps_unrelated_resources(
-    hass, mock_api_client, enable_custom_integrations
-):
+async def test_setup_keeps_unrelated_resources(hass, mock_api_client):
     assert await async_setup_component(hass, "lovelace", {})
     resources = await storage_resources(hass)
     await resources.async_create_item(
@@ -73,13 +69,13 @@ async def test_reload_does_not_duplicate_resource(hass, setup_integration):
     assert len(card_resource_urls(hass)) == 1
 
 
-async def test_yaml_mode_falls_back_to_extra_module(
-    hass, mock_api_client, enable_custom_integrations
-):
+async def test_yaml_mode_falls_back_to_extra_module(hass, mock_api_client):
     from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
 
     hass.data.setdefault(DATA_EXTRA_MODULE_URL, UrlManager(lambda *_: None, []))
-    assert await async_setup_component(hass, "lovelace", {"lovelace": {"mode": "yaml"}})
+    assert await async_setup_component(
+        hass, "lovelace", {"lovelace": {"resource_mode": "yaml"}}
+    )
 
     entry = MockConfigEntry(domain=DOMAIN, data={})
     entry.add_to_hass(hass)
@@ -90,13 +86,13 @@ async def test_yaml_mode_falls_back_to_extra_module(
     assert any(u.startswith(f"{CARD_URL}?v=") for u in urls)
 
 
-async def test_yaml_mode_reload_adds_single_extra_module(
-    hass, mock_api_client, enable_custom_integrations
-):
+async def test_yaml_mode_reload_adds_single_extra_module(hass, mock_api_client):
     from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
 
     hass.data.setdefault(DATA_EXTRA_MODULE_URL, UrlManager(lambda *_: None, []))
-    assert await async_setup_component(hass, "lovelace", {"lovelace": {"mode": "yaml"}})
+    assert await async_setup_component(
+        hass, "lovelace", {"lovelace": {"resource_mode": "yaml"}}
+    )
 
     entry = MockConfigEntry(domain=DOMAIN, data={})
     entry.add_to_hass(hass)

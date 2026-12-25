@@ -40,12 +40,10 @@ async def test_setup_entry_registers_bundled_card(hass, setup_integration):
     assert any(u.startswith("/metro_sp/metro-card.js?v=") for u in urls)
 
 
-async def test_setup_entry_migrates_legacy_unique_id(
-    hass, mock_api_client, enable_custom_integrations
-):
+async def test_setup_entry_migrates_legacy_unique_id(hass, mock_api_client):
     from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
     from homeassistant.helpers import entity_registry as er
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.metro_sp.const import DOMAIN
 

@@ -51,7 +51,7 @@ Cada linha que a API do Metrô SP informa vira um dispositivo, chamado
 
 ## Requisitos
 
-- Home Assistant 2026.8.0 ou mais recente.
+- Home Assistant 2026.12.3 ou mais recente.
 - Acesso do Home Assistant à internet.
 
 <!-- ha-marketplace:exclude-start -->
@@ -65,10 +65,6 @@ Cada linha que a API do Metrô SP informa vira um dispositivo, chamado
    GitHub** e selecione **Adicionar**.
 2. Selecione **Instalar**.
 3. Reinicie o Home Assistant.
-
-O Marketplace vem com o Home Assistant 2026.11 e versões posteriores. Nas
-versões anteriores, adicione este repositório ao HACS como repositório
-personalizado do tipo **Integração** e instale a partir de lá.
 
 ### Manual
 

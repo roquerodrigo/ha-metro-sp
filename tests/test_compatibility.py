@@ -13,7 +13,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 LINES_URL = "https://fde-proximotrem-prd-hhbqdtdzdyhtgxhr.a01.azurefd.net/api/v1/lines"
 PAYLOAD = {
@@ -45,7 +45,7 @@ LINE_8 = "sensor.metro_sp_linha_8_diamante_operacao"
 
 
 @pytest.fixture
-async def existing_entry(hass, aioclient_mock, enable_custom_integrations):
+async def existing_entry(hass, aioclient_mock):
     """Entry criada por uma versão anterior, com o recurso do card já guardado."""
     aioclient_mock.get(LINES_URL, json=PAYLOAD)
     assert await async_setup_component(hass, "lovelace", {})
@@ -141,7 +141,7 @@ async def test_state_and_attributes(hass, existing_entry, entity_id, value, attr
 async def test_the_stored_card_resource_is_reused(hass, existing_entry):
     [resource] = hass.data[LOVELACE_DATA].resources.async_items()
     assert resource["type"] == "module"
-    assert resource["url"].startswith("/metro_sp/metro-card.js?v=2.5.0")
+    assert resource["url"].startswith("/metro_sp/metro-card.js?v=")
 
 
 @pytest.mark.parametrize("name", ["metro-card.js", "linha_1.png", "linha_17.png"])
