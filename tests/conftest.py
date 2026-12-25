@@ -6,6 +6,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from custom_components.metro_sp.const import DOMAIN
+
 if TYPE_CHECKING:
     from collections.abc import Generator
 
@@ -64,8 +66,6 @@ def mock_api_client(sample_lines: list[dict]) -> Generator:
 async def setup_integration(hass, mock_api_client, enable_custom_integrations):
     from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
     from pytest_homeassistant_custom_component.common import MockConfigEntry
-
-    from custom_components.metro_sp.const import DOMAIN
 
     # O metro_sp registra o card Lovelace como recurso de dashboard e recorre
     # ao add_extra_js_url quando o storage do Lovelace não está disponível. O
