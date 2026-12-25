@@ -1,5 +1,28 @@
 # Changelog
 
+## [3.0.0](https://github.com/roquerodrigo/ha-metro-sp/compare/v2.5.0...v3.0.0) (2026-12-25)
+
+Esta versão passa a exigir o Home Assistant 2026.12.3 e torna a integração mais resistente a falhas e respostas inesperadas da API.
+
+### Mudanças incompatíveis
+
+- A integração passa a exigir o Home Assistant 2026.12.3 ou mais recente; atualize o Home Assistant antes de instalar esta versão. ([#147](https://github.com/roquerodrigo/ha-metro-sp/pull/147))
+
+### Melhorias
+
+- Uma linha sem situação informada pela API agora aparece como desconhecida, em vez de vazia. ([#147](https://github.com/roquerodrigo/ha-metro-sp/pull/147))
+- Falhas curtas da API deixam de gerar avisos no log e passam a ser registradas apenas no nível de depuração. ([#147](https://github.com/roquerodrigo/ha-metro-sp/pull/147))
+- O arquivo de diagnóstico tem campos com nomes novos e não inclui mais o título da entrada de configuração. ([#147](https://github.com/roquerodrigo/ha-metro-sp/pull/147))
+- A tentativa de configurar a integração uma segunda vez agora é recusada antes mesmo de o formulário abrir. ([#147](https://github.com/roquerodrigo/ha-metro-sp/pull/147))
+
+### Correções
+
+- Respostas inesperadas da API não deixam mais todas as linhas indisponíveis imediatamente, e um defeito em uma linha afeta apenas essa linha. ([#147](https://github.com/roquerodrigo/ha-metro-sp/pull/147))
+- Falhas da API agora informam o motivo, inclusive tempo esgotado, e o erro na página da integração aparece traduzido. ([#147](https://github.com/roquerodrigo/ha-metro-sp/pull/147))
+- A integração não falha mais ao carregar em instalações antigas que guardam dois identificadores da mesma linha. ([#147](https://github.com/roquerodrigo/ha-metro-sp/pull/147))
+- O diagnóstico agora pode ser baixado mesmo quando a integração não consegue iniciar. ([#147](https://github.com/roquerodrigo/ha-metro-sp/pull/147))
+- O navegador não mantém mais o card antigo quando o conteúdo dele muda sem mudança de versão. ([#147](https://github.com/roquerodrigo/ha-metro-sp/pull/147))
+
 ## [2.5.0](https://github.com/roquerodrigo/ha-metro-sp/compare/v2.4.2...v2.5.0) (2026-11-25)
 
 ### Melhorias
