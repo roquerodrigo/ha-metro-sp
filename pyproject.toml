@@ -14,9 +14,10 @@ package = false
 
 [dependency-groups]
 dev = [
-    "homeassistant==2026.8.0",
+    "homeassistant==2026.12.3",
     "pre-commit==4.7.0",
-    "pytest-homeassistant-custom-component==0.13.354",
+    "pytest-cov==7.1.0",
+    "pytest-homeassistant[bluetooth]==2026.12.3",
 ]
 lint = [
     "ruff==0.17.8",
@@ -25,9 +26,13 @@ lint = [
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = [
+    # O Home Assistant instala o seu alias do httpx antes de o respx poder ser importado.
+    "-p",
+    "no:respx",
     "--cov=custom_components/metro_sp",
     "--cov-report=term-missing",
     "--cov-fail-under=90",
@@ -67,6 +72,7 @@ ignore = [
     "COM812",
     "ISC001",
     "CPY001",
+    "TID252",  # imports relativos são a convenção dentro da integração
 ]
 
 [tool.ruff.lint.flake8-pytest-style]
