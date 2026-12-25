@@ -83,6 +83,7 @@ async def test_devices_keep_their_identity(hass, existing_entry):
                 "description": "Linha operando normalmente.",
                 "entity_picture": "/metro_sp/linha_1.png",
                 "friendly_name": "Linha 1 - Azul Operation",
+                "icon": "mdi:subway",
                 "line_code": 1,
                 "status_code": "OperacaoNormal",
                 "status_color": "verde",
@@ -98,6 +99,7 @@ async def test_devices_keep_their_identity(hass, existing_entry):
                 "description": "Velocidade Reduzida",
                 "entity_picture": "/metro_sp/linha_8.png",
                 "friendly_name": "Linha 8 - Diamante Operation",
+                "icon": "mdi:subway",
                 "line_code": 8,
                 "status_code": "VelocidadeReduzida",
                 "status_color": "amarelo",
@@ -108,8 +110,7 @@ async def test_devices_keep_their_identity(hass, existing_entry):
 async def test_state_and_attributes(hass, existing_entry, entity_id, value, attributes):
     state = hass.states.get(entity_id)
     assert state.state == value
-    # O ícone é apresentação: quem o fornece é o frontend, não o contrato.
-    assert {k: v for k, v in state.attributes.items() if k != "icon"} == attributes
+    assert state.attributes == attributes
 
 
 async def test_the_stored_card_resource_is_reused(hass, existing_entry):
