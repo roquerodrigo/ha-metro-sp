@@ -12,7 +12,6 @@ from homeassistant.loader import async_get_loaded_integration
 
 from .api import MetroSPApiClient
 from .card import MetroSPCardRegistration
-from .const import DOMAIN
 from .coordinator import MetroSPDataUpdateCoordinator
 from .data import MetroSPData
 
@@ -66,8 +65,6 @@ async def async_setup_entry(
 
     await _async_migrate_legacy_unique_ids(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
-
     return True
 
 
@@ -81,17 +78,7 @@ async def async_unload_entry(
 
 async def async_remove_entry(
     hass: HomeAssistant,
-    entry: MetroSPConfigEntry,  # noqa: ARG001
+    entry: MetroSPConfigEntry,  # noqa: ARG001 -- parte da assinatura que o Home Assistant chama
 ) -> None:
-    """Desfaz o registro do card quando a última entry é removida."""
-    if hass.config_entries.async_entries(DOMAIN):
-        return
+    """Desfaz o registro do card."""
     await MetroSPCardRegistration(hass).async_remove()
-
-
-async def async_reload_entry(
-    hass: HomeAssistant,
-    entry: MetroSPConfigEntry,
-) -> None:
-    """Recarrega a config entry."""
-    await hass.config_entries.async_reload(entry.entry_id)

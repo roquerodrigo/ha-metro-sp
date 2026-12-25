@@ -9,9 +9,6 @@
         "error": {
             "connection": "Unable to connect to the Metrô SP API.",
             "unknown": "Unknown error occurred."
-        },
-        "abort": {
-            "already_configured": "Metrô SP is already configured."
         }
     },
     "entity": {

@@ -29,10 +29,6 @@ async def test_setup_entry_description_attribute(hass, setup_integration):
     assert state.attributes["description"] == "Linha operando normalmente."
 
 
-async def test_setup_entry_registers_update_listener(hass, setup_integration):
-    assert len(setup_integration.update_listeners) == 1
-
-
 async def test_setup_entry_registers_bundled_card(hass, setup_integration):
     from homeassistant.components.lovelace import LOVELACE_DATA
 
@@ -92,15 +88,5 @@ async def test_reload_entry_restores_loaded_state(
     hass, setup_integration, mock_api_client
 ):
     await hass.config_entries.async_reload(setup_integration.entry_id)
-    await hass.async_block_till_done()
-    assert setup_integration.state == ConfigEntryState.LOADED
-
-
-async def test_async_reload_entry_calls_reload(
-    hass, setup_integration, mock_api_client
-):
-    from custom_components.metro_sp import async_reload_entry
-
-    await async_reload_entry(hass, setup_integration)
     await hass.async_block_till_done()
     assert setup_integration.state == ConfigEntryState.LOADED
