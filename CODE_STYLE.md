@@ -104,8 +104,7 @@ Brasil, então o idioma do repositório é o **português do Brasil**.
   nunca compartilhe uma classe genérica parametrizada por uma subclasse de
   `EntityDescription` com campos chamáveis como `value_fn` ou `action_fn`.
   Codifique o comportamento da entidade diretamente na classe, por meio de
-  `@property` e de constantes `_attr_*` no nível da classe (ou de uma instância
-  simples de `EntityDescription` atribuída no nível da classe).
+  `@property` e de constantes `_attr_*` no nível da classe.
   - Não escreva uma subclasse `MetroSPSensorDescription` com um campo
     `value_fn`.
   - Escreva uma classe por entidade — a `MetroSPLineSensor` existente codifica
@@ -115,8 +114,9 @@ Brasil, então o idioma do repositório é o **português do Brasil**.
 - O motivo: cada entidade é um contrato distinto; misturá-las em uma classe
   genérica esconde o contrato atrás de indireção e desestimula o refinamento por
   entidade (ícones, atributos de estado, lógica própria).
-- **Os ícones ficam no `icons.json`**
-  (`entity.<plataforma>.<translation_key>.default`), nunca em `_attr_icon`.
+- **Tudo o que descreve a entidade fica na classe dela**, inclusive o ícone
+  (`_attr_icon`, ou uma propriedade `icon` quando ele acompanha o estado). Só o
+  nome e os textos de estado ficam em `translations/`, um por idioma.
 
 ## Nomenclatura
 
