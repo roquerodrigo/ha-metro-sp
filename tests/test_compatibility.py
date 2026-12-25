@@ -15,39 +15,13 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
-LINES_URL = "https://fde-proximotrem-prd-hhbqdtdzdyhtgxhr.a01.azurefd.net/api/v1/lines"
-PAYLOAD = {
-    "Data": [
-        {
-            "Code": 1,
-            "ColorName": "Azul",
-            "ColorHex": "#0455A1",
-            "Line": "1",
-            "StatusCode": "OperacaoNormal",
-            "StatusLabel": "Operação Normal",
-            "StatusColor": "verde",
-            "Description": "Linha operando normalmente.",
-        },
-        {
-            "Code": 8,
-            "ColorName": "DIAMANTE",
-            "ColorHex": "#97A098",
-            "Line": "8",
-            "StatusCode": "VelocidadeReduzida",
-            "StatusLabel": "Velocidade Reduzida",
-            "StatusColor": "amarelo",
-            "Description": None,
-        },
-    ]
-}
-LINE_1 = "sensor.metro_sp_linha_1_azul_operacao"
-LINE_8 = "sensor.metro_sp_linha_8_diamante_operacao"
+SENSOR_1 = "sensor.metro_sp_linha_1_azul_operacao"
+SENSOR_8 = "sensor.metro_sp_linha_8_diamante_operacao"
 
 
 @pytest.fixture
-async def existing_entry(hass, aioclient_mock):
+async def existing_entry(hass, answer):
     """Entry criada por uma versão anterior, com o recurso do card já guardado."""
-    aioclient_mock.get(LINES_URL, json=PAYLOAD)
     assert await async_setup_component(hass, "lovelace", {})
     resources = hass.data[LOVELACE_DATA].resources
     await resources.async_load()
@@ -78,8 +52,8 @@ async def test_entities_keep_their_identity(hass, existing_entry):
         (entity.entity_id, entity.unique_id, entity.translation_key)
         for entity in entities
     } == {
-        (LINE_1, f"{existing_entry.entry_id}_1_operation", "operation"),
-        (LINE_8, f"{existing_entry.entry_id}_8_operation", "operation"),
+        (SENSOR_1, f"{existing_entry.entry_id}_1_operation", "operation"),
+        (SENSOR_8, f"{existing_entry.entry_id}_8_operation", "operation"),
     }
 
 
@@ -100,7 +74,7 @@ async def test_devices_keep_their_identity(hass, existing_entry):
     ("entity_id", "value", "attributes"),
     [
         (
-            LINE_1,
+            SENSOR_1,
             "Operação Normal",
             {
                 "attribution": "Dados fornecidos pelo Metrô SP / CPTM",
@@ -115,7 +89,7 @@ async def test_devices_keep_their_identity(hass, existing_entry):
             },
         ),
         (
-            LINE_8,
+            SENSOR_8,
             "Velocidade Reduzida",
             {
                 "attribution": "Dados fornecidos pelo Metrô SP / CPTM",

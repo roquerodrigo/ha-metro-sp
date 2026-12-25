@@ -193,7 +193,8 @@ class MetroCard extends HTMLElement {
   }
 
   _renderLine(line) {
-    const name = `${localize(this._hass, "card.line")} ${line.lineCode} · ${line.colorName}`;
+    const number = `${localize(this._hass, "card.line")} ${line.lineCode}`;
+    const name = line.colorName ? `${number} · ${line.colorName}` : number;
     const icon = line.picture
       ? `<ha-tile-icon image-url="${escapeHtml(line.picture)}"></ha-tile-icon>`
       : `<ha-tile-icon style="--tile-icon-color: ${escapeHtml(line.colorHex)}">

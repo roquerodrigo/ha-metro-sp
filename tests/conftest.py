@@ -1,8 +1,4 @@
-from __future__ import annotations
-
-import copy
 from typing import TYPE_CHECKING
-from unittest.mock import AsyncMock, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
@@ -33,65 +29,6 @@ LINE_8 = {
     "StatusColor": "amarelo",
     "Description": None,
 }
-
-SAMPLE_LINES = [
-    {
-        "Code": 1,
-        "ColorName": "Azul",
-        "ColorHex": "#0455A1",
-        "Line": "1",
-        "StatusCode": "OperacaoNormal",
-        "StatusLabel": "Operação Normal",
-        "StatusColor": "#00FF00",
-        "Description": "Linha operando normalmente.",
-    },
-    {
-        "Code": 3,
-        "ColorName": "Vermelha",
-        "ColorHex": "#EE372F",
-        "Line": "3",
-        "StatusCode": "VelocidadeReduzida",
-        "StatusLabel": "Velocidade Reduzida",
-        "StatusColor": "#FFFF00",
-        "Description": "",
-    },
-]
-
-
-@pytest.fixture
-def sample_lines() -> list[dict]:
-    return copy.deepcopy(SAMPLE_LINES)
-
-
-@pytest.fixture
-def sample_data(sample_lines: list[dict]) -> dict[int, dict]:
-    return {line["Code"]: line for line in sample_lines}
-
-
-@pytest.fixture
-def mock_api_client(sample_lines: list[dict]) -> Generator:
-    with patch("custom_components.metro_sp.MetroSPApiClient") as mock_class:
-        instance = mock_class.return_value
-        instance.async_get_lines = AsyncMock(return_value=sample_lines)
-        yield instance
-
-
-@pytest.fixture
-async def setup_integration(hass, mock_api_client):
-    from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
-
-    # O metro_sp registra o card Lovelace como recurso de dashboard e recorre
-    # ao add_extra_js_url quando o storage do Lovelace não está disponível. O
-    # componente frontend completo não pode ser configurado neste harness
-    # mínimo, então só é criado o store em que o add_extra_js_url escreve (o
-    # frontend faz o mesmo no setup).
-    hass.data.setdefault(DATA_EXTRA_MODULE_URL, UrlManager(lambda *_: None, []))
-
-    entry = MockConfigEntry(domain=DOMAIN, data={})
-    entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    return entry
 
 
 @pytest.fixture(autouse=True)
@@ -129,3 +66,15 @@ async def loaded_entry(hass, config_entry, answer) -> MockConfigEntry:
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     return config_entry
+
+
+@pytest.fixture
+def poll(hass, freezer, loaded_entry) -> Callable:
+    """Consulta a API de novo, com o relógio adiantado."""
+
+    async def _poll(seconds: float = 60) -> None:
+        freezer.tick(seconds)
+        await loaded_entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+
+    return _poll

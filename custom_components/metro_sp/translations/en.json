@@ -17,5 +17,10 @@
                 "name": "Operation"
             }
         }
+    },
+    "exceptions": {
+        "update_failed": {
+            "message": "Failed to update the lines: {error}"
+        }
     }
 }

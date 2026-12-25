@@ -39,6 +39,7 @@ async def test_confirming_creates_the_entry(hass, answer):
         ({"exc": TimeoutError()}, "connection"),
         ({"exc": aiohttp.ServerDisconnectedError()}, "connection"),
         ({"status": 503}, "connection"),
+        ({"json": {"Message": "Internal error"}}, "unknown"),
     ],
 )
 async def test_the_flow_recovers_from_an_error(hass, answer, failure, error):
