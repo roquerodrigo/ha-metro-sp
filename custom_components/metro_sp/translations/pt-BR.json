@@ -9,9 +9,6 @@
         "error": {
             "connection": "Não foi possível conectar à API do Metrô SP.",
             "unknown": "Ocorreu um erro desconhecido."
-        },
-        "abort": {
-            "already_configured": "O Metrô SP já está configurado."
         }
     },
     "entity": {

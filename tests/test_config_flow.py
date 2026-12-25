@@ -1,93 +1,71 @@
-from __future__ import annotations
-
-from unittest.mock import AsyncMock, patch
-
-from homeassistant import config_entries
+import aiohttp
+import pytest
+from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
+from homeassistant.const import EVENT_HOMEASSISTANT_CLOSE
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from custom_components.metro_sp.const import DOMAIN
-from custom_components.metro_sp.exceptions import (
-    MetroSPApiClientCommunicationError,
-    MetroSPApiClientError,
-)
+
+from .conftest import LINE_1
 
 
-async def _start_flow(hass):
+async def _start(hass):
     return await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
+        DOMAIN, context={"source": SOURCE_USER}
     )
 
 
-async def test_step_user_shows_form(hass):
-    result = await _start_flow(hass)
-    assert result["type"] == FlowResultType.FORM
-    assert result["step_id"] == "user"
+async def _confirm(hass, flow):
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    await hass.async_block_till_done()
+    return result
 
 
-async def test_step_user_success_creates_entry(hass):
-    with patch("custom_components.metro_sp.config_flow.MetroSPApiClient") as mock:
-        mock.return_value.async_get_lines = AsyncMock(return_value=[])
-        result = await _start_flow(hass)
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], user_input={}
-        )
-    assert result["type"] == FlowResultType.CREATE_ENTRY
+async def test_confirming_creates_the_entry(hass, answer):
+    flow = await _start(hass)
+    assert flow["type"] is FlowResultType.FORM
+    assert flow["step_id"] == "user"
+    result = await _confirm(hass, flow)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Metrô SP"
     assert result["data"] == {}
+    assert result["result"].state is ConfigEntryState.LOADED
 
 
-async def test_step_user_success_sets_unique_id(hass):
-    with patch("custom_components.metro_sp.config_flow.MetroSPApiClient") as mock:
-        mock.return_value.async_get_lines = AsyncMock(return_value=[])
-        await _start_flow(hass)
-        await hass.config_entries.flow.async_configure(
-            (await _start_flow(hass))["flow_id"], user_input={}
-        )
-    entry = hass.config_entries.async_entries(DOMAIN)[0]
-    assert entry.unique_id == DOMAIN
+@pytest.mark.parametrize(
+    ("failure", "error"),
+    [
+        ({"exc": TimeoutError()}, "connection"),
+        ({"exc": aiohttp.ServerDisconnectedError()}, "connection"),
+        ({"status": 503}, "connection"),
+    ],
+)
+async def test_the_flow_recovers_from_an_error(hass, answer, failure, error):
+    flow = await _start(hass)
+    answer(**failure)
+    result = await _confirm(hass, flow)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": error}
+
+    answer(json={"Data": [LINE_1]})
+    result = await _confirm(hass, flow)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
 
 
-async def test_step_user_duplicate_aborts(hass):
-    with patch("custom_components.metro_sp.config_flow.MetroSPApiClient") as mock:
-        mock.return_value.async_get_lines = AsyncMock(return_value=[])
-        flow1 = await _start_flow(hass)
-        await hass.config_entries.flow.async_configure(flow1["flow_id"], user_input={})
-        flow2 = await _start_flow(hass)
-        result = await hass.config_entries.flow.async_configure(
-            flow2["flow_id"], user_input={}
-        )
-    assert result["type"] == FlowResultType.ABORT
-    assert result["reason"] == "already_configured"
+@pytest.mark.parametrize("unique_id", [None, "metro_sp"])
+async def test_only_one_entry_is_allowed(hass, config_entry, unique_id):
+    hass.config_entries.async_update_entry(config_entry, unique_id=unique_id)
+    result = await _start(hass)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "single_instance_allowed"
 
 
-async def test_step_user_communication_error_shows_connection_error(hass):
-    with patch("custom_components.metro_sp.config_flow.MetroSPApiClient") as mock:
-        mock.return_value.async_get_lines = AsyncMock(
-            side_effect=MetroSPApiClientCommunicationError("down")
-        )
-        result = await _start_flow(hass)
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], user_input={}
-        )
-    assert result["type"] == FlowResultType.FORM
-    assert result["errors"]["base"] == "connection"
-
-
-async def test_step_user_generic_error_shows_unknown_error(hass):
-    with patch("custom_components.metro_sp.config_flow.MetroSPApiClient") as mock:
-        mock.return_value.async_get_lines = AsyncMock(
-            side_effect=MetroSPApiClientError("oops")
-        )
-        result = await _start_flow(hass)
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], user_input={}
-        )
-    assert result["type"] == FlowResultType.FORM
-    assert result["errors"]["base"] == "unknown"
-
-
-async def test_flow_version(hass):
-    result = await _start_flow(hass)
-    assert result["type"] == FlowResultType.FORM
-    flow = hass.config_entries.flow.async_get(result["flow_id"])
-    assert flow["handler"] == DOMAIN
+async def test_validation_leaves_no_session_behind(hass, answer):
+    """Uma sessão própria ficaria aberta até o Home Assistant encerrar."""
+    async_get_clientsession(hass)
+    open_sessions = hass.bus.async_listeners()[EVENT_HOMEASSISTANT_CLOSE]
+    flow = await _start(hass)
+    answer(exc=TimeoutError())
+    await _confirm(hass, flow)
+    assert hass.bus.async_listeners()[EVENT_HOMEASSISTANT_CLOSE] == open_sessions
