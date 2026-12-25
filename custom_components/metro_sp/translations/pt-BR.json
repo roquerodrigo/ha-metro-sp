@@ -17,5 +17,10 @@
                 "name": "Operação"
             }
         }
+    },
+    "exceptions": {
+        "update_failed": {
+            "message": "Não foi possível atualizar as linhas: {error}"
+        }
     }
 }

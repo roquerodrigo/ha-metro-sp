@@ -5,15 +5,15 @@ from typing import TYPE_CHECKING
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import MetroSPApiClient
-from .const import DOMAIN, LOGGER
-from .exceptions import (
+from .api import (
+    MetroSPApiClient,
     MetroSPApiClientCommunicationError,
     MetroSPApiClientError,
 )
+from .const import DOMAIN, LOGGER
 
 if TYPE_CHECKING:
-    from .data import JsonObject
+    from .models import JsonObject
 
 
 class MetroSPFlowHandler(ConfigFlow, domain=DOMAIN):
