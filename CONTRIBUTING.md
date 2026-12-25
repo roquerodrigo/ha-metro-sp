@@ -42,8 +42,8 @@ rm config/.storage/core.entity_registry config/.storage/core.device_registry
 ```
 
 O card de dashboard é JavaScript puro, sem etapa de build, e fica em
-`custom_components/metro_sp/www/metro-card.js`. Recarregue o navegador depois
-de alterá-lo.
+`custom_components/metro_sp/www/metro-card.js`. Depois de alterá-lo, confira a
+sintaxe com `node --check`, recarregue a integração e recarregue o navegador.
 
 ## Verificações
 
@@ -54,12 +54,16 @@ verificações de espaços, fim de linha e sintaxe de YAML, JSON e TOML.
 ```bash
 uv run ruff format .                      # formatação
 uv run ruff check . --fix                 # lint
-uv run mypy custom_components/metro_sp    # verificação de tipos
+uv run mypy                               # verificação de tipos
 uv run pytest                             # testes, a cobertura precisa ficar em 90 % ou mais
 ```
 
 Leia o [CODE_STYLE.md](CODE_STYLE.md) antes de adicionar ou reestruturar
 código.
+
+O projeto usa sempre a versão estável mais recente do Home Assistant. Ela
+aparece no `pyproject.toml` (`homeassistant` e `pytest-homeassistant`) e no
+`hacs.json`, e um teste falha quando as três não são iguais.
 
 ## Pull requests
 
