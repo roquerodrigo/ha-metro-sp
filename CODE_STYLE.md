@@ -1,8 +1,8 @@
 # Guia de estilo de código
 
 Convenções de estilo do projeto `ha-metro-sp`. Antes de commitar, execute
-`uv run ruff format .`, `uv run ruff check . --fix` e
-`uv run mypy custom_components/metro_sp`; todos devem terminar sem erros.
+`uv run ruff format .`, `uv run ruff check . --fix` e `uv run mypy`; todos
+devem terminar sem erros.
 Em seguida vem `uv run pytest` (com o gate de 90 % de cobertura).
 
 **Sempre leia este arquivo antes de adicionar ou reestruturar código.**
@@ -40,9 +40,8 @@ Brasil, então o idioma do repositório é o **português do Brasil**.
   estado de registry nas instalações dos usuários. Não os renomeie; aplique a
   regra apenas a identificadores novos.
 - A própria API do Metrô SP define as chaves do payload (`Code`, `ColorName`,
-  `StatusLabel`, …). Elas são encapsuladas no `TypedDict` `MetroSPLine`, em
-  `data.py`, para que o restante do código se refira a uma forma tipada, e não
-  a strings cruas.
+  `StatusLabel`, …). Só o parser em `api/parsers/` as conhece; o restante do
+  código usa o modelo `MetroSPLine`.
 - O idioma da conversa com o usuário nunca decide o que é gravado em disco.
 - Strings voltadas ao usuário ficam em
   `custom_components/metro_sp/translations/{en,pt-BR}.json` sempre que o Home
@@ -62,22 +61,42 @@ Brasil, então o idioma do repositório é o **português do Brasil**.
 
 ## Organização de arquivos
 
-- **Uma classe de nível superior por arquivo.** Várias classes semanticamente
-  relacionadas (por exemplo, famílias de exceções ou as entidades de sensor de
-  uma plataforma) são agrupadas em um diretório de pacote, com uma classe por
-  submódulo e um `__init__.py` reexportando os símbolos públicos.
-  - Exemplo: `exceptions/` contém `api_client_error.py`,
-    `api_client_communication_error.py` e o `__init__.py`.
-- **TypedDicts e aliases `type` não contam como "classes"** para esta regra —
-  eles ficam junto do código relacionado (normalmente em `data.py`) e não
-  precisam de arquivo próprio.
-- **Funções auxiliares** podem ficar no mesmo arquivo da única classe que as
-  utiliza (por exemplo, `_verify_response_or_raise` em `api.py`).
+- **A raiz da integração só tem os módulos que o Home Assistant procura pelo
+  nome** (`__init__.py`, `config_flow.py`, `diagnostics.py`), além do `const.py`.
+  Todo o resto fica em um pacote com o nome do seu conceito:
+
+  | Pacote | Contém |
+  |---|---|
+  | `api/` | `client.py`, `parsers/` (resposta para modelo) e `exceptions/` |
+  | `card/` | o registro do card Lovelace nos dashboards |
+  | `coordinators/` | um coordinator por arquivo |
+  | `entities/` | a entidade base |
+  | `migrations/` | a migração do que versões anteriores guardaram |
+  | `models/` | os tipos de dados, agrupados por assunto (`line/`, `diagnostics/`) |
+  | `sensor/` | uma entidade por arquivo, e o `__init__.py` com `PARALLEL_UPDATES` e `async_setup_entry` |
+  | `www/` | o card e as imagens das linhas, servidos em `/metro_sp` |
+
+- **Uma classe de nível superior por arquivo, sem exceções**: entidades, modelos,
+  TypedDicts, enums e exceções. Uma plataforma é um pacote mesmo com uma única
+  entidade.
+- Agrupe por conceito e depois por tipo. Divida um pacote que comece a misturar
+  dois assuntos, e não repita o nome dele nos arquivos de dentro.
+- Um pacote reexporta no `__init__.py` o que é usado fora dele.
+- Uma função auxiliar fica no arquivo da classe que a utiliza, ou em um arquivo
+  com o nome do que ela faz. Aliases `type` ficam junto do modelo que descrevem;
+  os de JSON, em `models/json_types.py`.
 - **O `__init__.py` do pacote da integração** conecta `async_setup_entry`,
-  `async_unload_entry`, `async_remove_entry` e `async_reload_entry` (delegando
-  o registro e a remoção do card e dos arquivos estáticos a
-  `MetroSPCardRegistration`), além da migração dos unique ids legados, e nada
-  mais.
+  `async_unload_entry` e `async_remove_entry`, e nada mais.
+
+## Modelos
+
+- Um modelo é um **valor limpo**: `@dataclass(frozen=True, slots=True)` com
+  campos e, no máximo, properties que só os leem.
+- Nenhuma conversão dentro dele (`from_api`, `to_dict`), nenhum I/O e nada do Home
+  Assistant. Um parser em `api/parsers/` transforma a resposta no modelo e
+  confere os tipos. Um valor ausente é `None`, nunca 0 nem texto vazio.
+- `TypedDict` só para o que é JSON de verdade: os diagnósticos, os atributos de
+  estado e os recursos de dashboard.
 
 ## Entidades: uma classe por entidade
 
@@ -96,6 +115,8 @@ Brasil, então o idioma do repositório é o **português do Brasil**.
 - O motivo: cada entidade é um contrato distinto; misturá-las em uma classe
   genérica esconde o contrato atrás de indireção e desestimula o refinamento por
   entidade (ícones, atributos de estado, lógica própria).
+- **Os ícones ficam no `icons.json`**
+  (`entity.<plataforma>.<translation_key>.default`), nunca em `_attr_icon`.
 
 ## Nomenclatura
 
@@ -108,23 +129,21 @@ Brasil, então o idioma do repositório é o **português do Brasil**.
 
 ## Tipagem
 
-**Tipagem estrita. Sem genéricos, sem `Any`.** O Mypy (`uv run mypy custom_components/metro_sp`) garante isso.
+**Tipagem estrita. Sem genéricos, sem `Any`.** O Mypy (`uv run mypy`) garante isso.
 
 Proibidos: `typing.Any`, `object` como tipo de valor, `dict` / `list` / `tuple` /
 `set` sem parâmetros, `dict[str, Any]`, `Mapping[str, Any]`.
 
 Obrigatórios:
 
-- `TypedDict` para formas conhecidas de dict / JSON (veja `data.py`:
-  `MetroSPLine`, `MetroSPDiagnosticsEntry`, `MetroSPDiagnosticsPayload`,
-  `MetroSPSensorAttributes`).
-- `@dataclass` para registros estruturados (`MetroSPData`).
+- Dataclasses imutáveis para os modelos e `TypedDict` para o que é JSON de
+  verdade (veja "Modelos").
 - Aliases `type` nomeados para formas recursivas ou compartilhadas —
-  `JsonPrimitive`, `JsonValue`, `JsonObject` em `data.py`.
+  `JsonPrimitive`, `JsonValue`, `JsonObject` em `models/json_types.py`.
 - `frozenset[str]` / `tuple[str, ...]` para coleções fixas de strings.
 - `cast("TypedDictName", value)` nas fronteiras com o framework do HA que
-  entregam um tipo permissivo (por exemplo, `entry.data` é
-  `MappingProxyType[str, Any]`).
+  entregam um tipo permissivo (por exemplo, os itens da coleção de recursos do
+  Lovelace).
 
 Ao estreitar a assinatura de um callback fornecido pelo HA, o mypy reporta
 `[override]` (violação de Liskov). Adicione `# type: ignore[override]` com um
@@ -132,33 +151,25 @@ comentário de uma linha explicando o estreitamento deliberado.
 
 ## Properties e `__init__`
 
-- **Sempre prefira `@property`** a atribuir valores `_attr_*` no `__init__`.
-  Properties são calculadas sob demanda a partir dos campos guardados na classe
-  pai (por exemplo, `self.coordinator`, `self.entity_description`).
+- **Um valor fixo é uma constante `_attr_*` da classe; um valor que pode mudar é
+  uma `@property`.** `translation_key` e `attribution` são constantes;
+  `unique_id`, `device_info`, `available`, o estado e os atributos são
+  properties. O `sensor/line_sensor.py` é o exemplo.
+- **Nunca atribua `_attr_*` no `__init__` nem em um método.** O estado que a
+  própria entidade guarda é um campo privado lido por uma property.
 - Quando o corpo do `__init__` apenas chamaria `super().__init__(...)`, omita o
   `__init__` por completo e deixe o Python herdar o da classe pai.
-- Constantes no nível da classe, como `_attr_attribution = ATTRIBUTION` e
-  `_attr_has_entity_name = True`, são aceitas — não dependem do estado da
-  instância.
 
 ## Imports
 
-- Sempre comece todo módulo com `from __future__ import annotations`, para que
-  as anotações de tipo virem strings avaliadas sob demanda e o custo em tempo
-  de execução dos imports sob `if TYPE_CHECKING` seja zero.
-- Imports relativos dentro do mesmo pacote (`from .module import …`) são o
-  padrão.
+- Sem `from __future__ import annotations`. O Python 3.14 só avalia as anotações
+  quando elas são lidas, então um nome importado sob `TYPE_CHECKING` dispensa
+  aspas. As aspas permanecem em `cast("Name", value)` e nos colchetes de uma
+  classe base.
+- Imports relativos (`from .module import …`, `from ..models import …`) são o
+  padrão, e o `TID252` é ignorado no projeto inteiro.
 - Mova imports usados apenas para tipagem para um bloco `TYPE_CHECKING` (Ruff
-  `TC001`/`TC003`):
-
-  ```python
-  from __future__ import annotations
-  from typing import TYPE_CHECKING
-
-  if TYPE_CHECKING:
-      from collections.abc import Mapping
-      from .data import MetroSPLine
-  ```
+  `TC001`/`TC003`).
 
 - Comentários `noqa` são reservados a restrições inevitáveis do framework (por
   exemplo, `# noqa: ARG001` para parâmetros de callback do HA que precisam
@@ -196,14 +207,17 @@ comentário de uma linha explicando o estreitamento deliberado.
   mesmo quando o nível está filtrado:
 
   ```python
-  LOGGER.warning("Metrô SP API error; keeping last known data: %s", exception)   # ✓
-  LOGGER.warning(f"Metrô SP API error: {exception}")                              # ✗
+  LOGGER.debug("Serving the last known lines: %s", exception)   # ✓
+  LOGGER.debug(f"Serving the last known lines: {exception}")    # ✗
   ```
 
 - Níveis:
-  - `debug` — resumos de buscas bem-sucedidas, diagnósticos de cada ciclo.
+  - `debug` — o que se repete a cada consulta: resumos, campos ignorados e
+    falhas dentro do período de tolerância. Depois dele, o próprio coordinator
+    registra a falha uma vez, e a volta também.
   - `info` — eventos únicos do ciclo de vida (setup concluído).
-  - `warning` — falhas recuperáveis (erro transitório da API, uso de fallback).
+  - `warning` — uma condição recuperável que o usuário precisa conhecer e que
+    não se repete a cada consulta.
   - `error` / `exception` — falhas irrecuperáveis no ciclo atual; use
     `exception` com exceções capturadas dentro de blocos `except` para obter o
     traceback completo.
@@ -214,21 +228,29 @@ comentário de uma linha explicando o estreitamento deliberado.
   ou um motivo curto. Mantenha-as curtas e fáceis de localizar com grep.
 - As exceções próprias seguem a mesma hierarquia:
   `MetroSPApiClientError` (base) → `MetroSPApiClientCommunicationError`
-  (timeout, conexão, DNS). A API do Metrô SP não exige autenticação, então não
-  existe `AuthenticationError`. Encapsule os erros crus de origem na fronteira
-  do cliente da API; tudo o que fica acima captura apenas a hierarquia própria.
+  (timeout, conexão, DNS, status HTTP de erro). A API do Metrô SP não exige
+  autenticação, então não existe `AuthenticationError`. Encapsule os erros crus de
+  origem na fronteira do cliente da API; tudo o que fica acima captura apenas a
+  hierarquia própria.
+- Uma resposta sem nenhuma linha aproveitável é erro do cliente: o parser levanta
+  `MetroSPApiClientError`, nunca um `KeyError`. Um defeito em uma linha só afeta
+  aquela linha.
+- As mensagens citam o caminho da requisição, nunca a URL completa.
 
 ## Coordinator e runtime data
 
 - Todo o estado da API passa por `entry.runtime_data: MetroSPData`
-  (`data.py`). Nunca guarde estado da integração em `hass.data` (as únicas
-  exceções neste repositório são as sentinelas de registro em
-  `card_registration.py` — `_STATIC_PATH_REGISTERED_KEY` e
-  `_EXTRA_MODULE_REGISTERED_KEY` —, que valem por `hass`, não por entry).
-- O coordinator é tipado como `DataUpdateCoordinator[dict[int, MetroSPLine]]`,
-  indexado pelo `Code` da linha. `_async_update_data` devolve o payload tipado;
-  erros do cliente devolvem os últimos dados conhecidos durante
-  `FAILURE_GRACE_PERIOD` (5 min) e só viram `UpdateFailed` depois disso.
+  (`models/runtime_data.py`). Nunca guarde estado da integração em `hass.data`
+  (a única exceção neste repositório é a sentinela
+  `_STATIC_PATH_REGISTERED_KEY` de `card/registration.py`, que vale por `hass`,
+  não por entry).
+- O `MetroSPLinesCoordinator` é tipado como
+  `DataUpdateCoordinator["dict[int, MetroSPLine]"]`, indexado pelo código da
+  linha, e recebe a entry e o cliente no construtor. Erros do cliente devolvem os
+  últimos dados conhecidos durante `FAILURE_GRACE_PERIOD` (5 min) e só viram
+  `UpdateFailed`, com `translation_key`, depois disso.
+- O coordinator usa `always_update=False`: os modelos se comparam por valor, e o
+  HA não reescreve estados quando nada mudou.
 - A API do Metrô SP não exige autenticação, então não existe
   `ConfigEntryAuthFailed` nem fluxo de reauth. Não adicione um, a menos que a
   API de origem passe a exigir autenticação.
@@ -236,13 +258,17 @@ comentário de uma linha explicando o estreitamento deliberado.
 ## Config / diagnostics
 
 - O `config_flow.py` tem um único passo, `async_step_user`, apoiado em um
-  auxiliar `_validate`. A API não tem credenciais, então não há fluxo de
+  auxiliar `_async_validate`. A API não tem credenciais, então não há fluxo de
   reauth, de reconfigure nem de options. Mantenha assim até o contrato da API
   mudar.
 - Não existe `repairs.py` — a integração hoje não tem nenhuma condição
   recuperável a expor. Introduza a plataforma junto com a primeira issue real
   que ela levantar, nunca como um esqueleto sem uso.
-- O `diagnostics.py` devolve `MetroSPDiagnosticsPayload`. Não há segredos em
+- O `manifest.json` declara `single_config_entry`, então o fluxo não define
+  unique_id, e `integration_type: service`, porque a entry é um serviço público,
+  e não um dispositivo.
+- O `diagnostics.py` devolve `MetroSPDiagnosticsPayload`, sem o título da entry,
+  que o usuário pode editar. Não há segredos em
   `entry.data`, então `TO_REDACT` está vazio — mantenha a chamada a
   `async_redact_data` no lugar, para que adicionar uma chave a ocultar no
   futuro seja uma mudança de uma linha.
@@ -253,7 +279,8 @@ comentário de uma linha explicando o estreitamento deliberado.
   parametriza sobre todos os locales e falha se os conjuntos de chaves
   aninhadas divergirem.
 - As strings do fluxo ficam em `config.step.<step_id>`; os nomes de entidade,
-  em `entity.sensor.<key>.name` (a translation key do sensor é `operation`).
+  em `entity.sensor.<key>.name` (a translation key do sensor é `operation`); os
+  erros exibidos ao usuário, em `exceptions.<key>.message`.
 
 ## Hooks de pre-commit
 
@@ -270,7 +297,7 @@ pre-commit install
 O hook executa os mesmos gates do CI a cada commit. Ignore-o apenas em um
 `git commit --no-verify` de emergência e, em seguida, execute de novo os
 comandos de lint (`uv run ruff format .`, `uv run ruff check . --fix`,
-`uv run mypy custom_components/metro_sp`).
+`uv run mypy`).
 
 ## Conventional commits
 
@@ -302,10 +329,12 @@ release e o `CHANGELOG.md`:
 
 - A configuração do Ruff fica em `pyproject.toml` (`[tool.ruff]`), com `select = ["ALL"]`.
 - A configuração do Mypy fica em `pyproject.toml` (`[tool.mypy]`). Execute ambos
-  diretamente com `uv run ruff check .` e `uv run mypy custom_components/metro_sp`.
-- Depois de cada mudança, execute `uv run ruff format . && uv run ruff check . --fix && uv run mypy custom_components/metro_sp && uv run pytest`.
+  diretamente com `uv run ruff check .` e `uv run mypy`.
+- Depois de cada mudança, execute `uv run ruff format . && uv run ruff check . --fix && uv run mypy && uv run pytest`.
   Os dois gates espelham o CI.
-- Os testes ficam em `tests/`, espelhando a estrutura do código de produção. O
+- Os testes ficam em `tests/`, espelhando a estrutura do código de produção. A
+  API é simulada no transporte (fixture `answer`), nunca no cliente, e o
+  `tests/test_compatibility.py` fixa o contrato com as instalações existentes. O
   gate de 90 % de cobertura (`[tool.pytest.ini_options]` em `pyproject.toml`)
   impede que código sem teste passe despercebido. Quando um teste exercita um
   estado impossível sob os novos tipos, atualize-o ou remova-o — nunca

@@ -155,6 +155,8 @@ concessionárias.
 Se a API falhar, as entidades mantêm a última situação conhecida por até
 5 minutos. Depois disso ficam indisponíveis até a API voltar a responder. Uma
 linha que deixa de aparecer na resposta fica indisponível até reaparecer.
+Quando a API lista a linha mas não informa a situação dela, o sensor fica como
+desconhecido.
 
 ## Solução de problemas
 
