@@ -11,7 +11,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.loader import async_get_loaded_integration
 
 from .api import MetroSPApiClient
-from .card_registration import MetroSPCardRegistration
+from .card import MetroSPCardRegistration
 from .const import DOMAIN
 from .coordinator import MetroSPDataUpdateCoordinator
 from .data import MetroSPData
@@ -53,7 +53,7 @@ async def async_setup_entry(
     """Configura o Metrô SP a partir de uma config entry."""
     integration = async_get_loaded_integration(hass, entry.domain)
 
-    await MetroSPCardRegistration(hass, str(integration.version)).async_register()
+    await MetroSPCardRegistration(hass).async_register(str(integration.version))
 
     coordinator = MetroSPDataUpdateCoordinator(hass=hass)
     entry.runtime_data = MetroSPData(
@@ -81,13 +81,12 @@ async def async_unload_entry(
 
 async def async_remove_entry(
     hass: HomeAssistant,
-    entry: MetroSPConfigEntry,
+    entry: MetroSPConfigEntry,  # noqa: ARG001
 ) -> None:
     """Desfaz o registro do card quando a última entry é removida."""
     if hass.config_entries.async_entries(DOMAIN):
         return
-    integration = async_get_loaded_integration(hass, entry.domain)
-    await MetroSPCardRegistration(hass, str(integration.version)).async_remove()
+    await MetroSPCardRegistration(hass).async_remove()
 
 
 async def async_reload_entry(
