@@ -336,8 +336,8 @@ class MetroCardEditor extends HTMLElement {
   }
 }
 
-// O módulo é avaliado uma vez por URL, e a URL carrega a versão da integração:
-// atualizar sem reiniciar o Home Assistant o carrega uma segunda vez.
+// O módulo é avaliado uma vez por URL, e a URL muda com a versão da integração e
+// com o conteúdo deste arquivo: uma página aberta durante a mudança o carrega de novo.
 if (!customElements.get(CARD_TYPE)) {
   customElements.define(CARD_TYPE, MetroCard);
   customElements.define(EDITOR_TYPE, MetroCardEditor);
