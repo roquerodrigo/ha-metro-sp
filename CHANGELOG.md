@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.1.0](https://github.com/roquerodrigo/ha-metro-sp/compare/v3.0.0...v3.1.0) (2026-12-26)
+
+### Melhorias
+
+- A integração agora declara sua categoria (transporte público) e conectividade (nuvem), o que facilita encontrá-la no Marketplace do Home Assistant. ([#149](https://github.com/roquerodrigo/ha-metro-sp/pull/149))
+
 ## [3.0.0](https://github.com/roquerodrigo/ha-metro-sp/compare/v2.5.0...v3.0.0) (2026-12-25)
 
 Esta versão passa a exigir o Home Assistant 2026.12.3 e torna a integração mais resistente a falhas e respostas inesperadas da API.
