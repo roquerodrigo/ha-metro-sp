@@ -4,10 +4,16 @@
   "after_dependencies": [
     "frontend"
   ],
+  "categories": [
+    "vehicles_transport.public_transport"
+  ],
   "codeowners": [
     "@roquerodrigo"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
   "dependencies": [
     "http",
     "lovelace"
